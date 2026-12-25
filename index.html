@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>سعيد - كورس لتعلم البرمجة</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:Arial,sans-serif}
+body{background:#12040a;color:#fff;min-height:100dvh;display:flex;flex-direction:column;align-items:center;padding:12px;gap:9px;text-align:center}
+#banner{width:min(96vw,560px);background:linear-gradient(90deg,#FFD60A,#ff9f1a);color:#3b0714;font-size:22px;font-weight:bold;padding:10px;border-radius:14px}
+h1{font-size:32px;letter-spacing:3px;text-shadow:0 0 18px #ff4757}
+#msg{font-size:19px;font-weight:bold;color:#FFD60A;min-height:26px}
+#board{position:relative;width:min(96vw,560px);height:48dvh;border-radius:24px;overflow:hidden;background:radial-gradient(ellipse at 50% 30%,#7f1d2d,#3b0714 58%,#16030a)}
+.cup{position:absolute;width:17%;aspect-ratio:.88;cursor:pointer;transform:translate(-50%,-50%);transition:left .32s,top .32s,transform .3s}
+.cup *{pointer-events:none}
+.cup .body{position:absolute;inset:8% 0 0;background:linear-gradient(90deg,#4a0208,#b3001b 18%,#ff4757 38%,#ffe9ec 50%,#ff4757 58%,#b3001b 80%,#4a0208);clip-path:polygon(24% 0,76% 0,98% 96%,88% 100%,12% 100%,2% 96%)}
+.cup .rim{position:absolute;left:20%;right:20%;top:0;height:18%;border-radius:50%;background:radial-gradient(ellipse at 50% 45%,#3b0714 0 46%,#FFD60A 52%,#fff3b0 72%,#d97706)}
+.cup .crown{position:absolute;left:0;right:0;top:34%;font-size:30px;line-height:1;text-shadow:0 2px 6px #000}
+.cup.lift{transform:translate(-50%,-92%)}
+.ball{position:absolute;width:34px;height:34px;border-radius:50%;transform:translate(-50%,-50%);display:none;z-index:2;background:radial-gradient(circle at 32% 26%,#fff 0 12%,#a7f3d0 28%,#22c55e 58%,#14532d)}
+#log{width:min(96vw,560px);height:76px;background:#000;color:#7CFC00;border-radius:12px;padding:8px;overflow-y:auto;text-align:left;font-family:monospace;font-size:14px;direction:ltr}
+button{border:0;padding:12px 22px;border-radius:30px;font-size:16px;font-weight:bold;cursor:pointer;background:#ff4757;color:#fff}
+.white{background:#fff;color:#7f1d2d}
+</style>
+</head>
+<body>
+<div id="banner">👑 سعيد - كورس لتعلم البرمجة 🐍</div>
+<h1>INSANE MODE 😈</h1>
+<div id="msg">اضغط ابدأ وراقب الكرة</div>
+<div id="score">النقاط: 0 | المستوى: 1</div>
+<div id="board"><div class="ball" id="ball"></div></div>
+<div id="log"></div>
+<div>
+<button id="startBtn">▶ ابدأ</button>
+<button class="white" id="resetBtn">🔄 من الأول</button>
+</div>
+<script>
+var N=7;
+var board=document.getElementById('board');
+var ball=document.getElementById('ball');
+var msg=document.getElementById('msg');
+var log=document.getElementById('log');
+var scoreEl=document.getElementById('score');
+var pos=[[25,18],[75,18],[50,38],[20,58],[80,55],[35,82],[68,82]];
+var cups=[],order=[0,1,2,3,4,5,6],target=3;
+var choosing=false,score=0,level=1,timer=null;
+for(var i=0;i<N;i++){
+  (function(n){
+    var c=document.createElement('div');
+    c.className='cup';
+    c.innerHTML='<div class="body"></div><div class="crown">👑</div><div class="rim"></div>';
+    c.onclick=function(){choose(n);};
+    board.appendChild(c);cups.push(c);
+  })(i);
+}
+function write(t){msg.textContent=t;log.innerHTML+=t+'<br>';log.scrollTop=log.scrollHeight;}
+function draw(){
+  for(var i=0;i<N;i++){
+    var p=pos[order[i]];
+    cups[i].style.left=p[0]+'%';cups[i].style.top=p[1]+'%';
+    cups[i].style.zIndex=3+Math.round(p[1]/10);
+  }
+  var q=pos[order[target]];
+  ball.style.left=q[0]+'%';ball.style.top=(q[1]+7)+'%';
+}
+function update(){scoreEl.textContent='النقاط: '+score+' | المستوى: '+level;}
+function later(fn,ms){clearTimeout(timer);timer=setTimeout(fn,ms);}
+function start(){
+  choosing=false;order=[0,1,2,3,4,5,6];
+  target=Math.floor(Math.random()*N);log.innerHTML='';
+  for(var i=0;i<N;i++)cups[i].classList.remove('lift');
+  draw();ball.style.display='block';cups[target].classList.add('lift');
+  write('Level '+level+': watch the ball');
+  later(function(){
+    cups[target].classList.remove('lift');
+    later(function(){
+      ball.style.display='none';
+      write('Ball hidden... shuffle start');
+      swapStep(1,8+level*3);
+    },500);
+  },1250);
+}
+function swapStep(s,total){
+  if(s>total){write('Where is the ball? Choose one cup');choosing=true;return;}
+  var a=Math.floor(Math.random()*N);
+  var b=(a+1+Math.floor(Math.random()*(N-1)))%N;
+  var temp=order[a];order[a]=order[b];order[b]=temp;
+  var speed=Math.max(170,360-level*28);
+  for(var i=0;i<N;i++)cups[i].style.transitionDuration=speed+'ms,'+speed+'ms,.3s';
+  draw();
+  write('Swap '+s+'/'+total+'...');
+  later(function(){swapStep(s+1,total);},speed+60);
+}
+function choose(i){
+  if(!choosing)return;choosing=false;
+  cups[i].classList.add('lift');draw();
+  if(i===target){
+    ball.style.display='block';score+=level*10;level++;
+    write('Correct! Score '+score);update();later(start,2000);
+  }else{
+    write('Wrong! Watch...');
+    later(function(){
+      cups[target].classList.add('lift');
+      ball.style.display='block';draw();update();later(start,2000);
+    },750);
+  }
+}
+function reset(){
+  clearTimeout(timer);score=0;level=1;choosing=false;
+  order=[0,1,2,3,4,5,6];ball.style.display='none';
+  for(var i=0;i<N;i++)cups[i].classList.remove('lift');
+  log.innerHTML='';draw();update();write('Reset: level 1');
+}
+document.getElementById('startBtn').onclick=start;
+document.getElementById('resetBtn').onclick=reset;
+draw();update();
+</script>
+</body>
+</html>
